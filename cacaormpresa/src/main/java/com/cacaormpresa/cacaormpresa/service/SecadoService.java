@@ -42,10 +42,34 @@ public class SecadoService {
         LoteCacao lote = loteRepository.findById(dto.getLoteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Lote no encontrado con ID: " + dto.getLoteId()));
 
+        if (lote.getEstado() == LoteCacao.EstadoLote.EN_ALMACEN_GRANOS ||
+            lote.getEstado() == LoteCacao.EstadoLote.EN_PROCESAMIENTO ||
+            lote.getEstado() == LoteCacao.EstadoLote.FINALIZADO) {
+            throw new BusinessException("El lote '" + lote.getCodigoLote()
+                    + "' ya pasó a almacén/procesamiento y no puede modificar su control de secado (estado: " + lote.getEstado() + ")");
+        }
+
         long diasFermentados = monitoreoRepository.countByLoteId(dto.getLoteId());
         if (diasFermentados < 4 && lote.getEstado() != LoteCacao.EstadoLote.FERMENTADO) {
             throw new BusinessException("Restricción (HU-06/07): No se permite enviar un lote a secado sin haber " +
                     "completado el periodo de fermentación (mínimo 4 días de control registrados).");
+        }
+
+        if (dto.getHumedadPorcentaje() <= 0.0 || dto.getHumedadPorcentaje() > 100.0) {
+            throw new BusinessException("El porcentaje de humedad debe ser mayor que 0% y menor o igual a 100%");
+        }
+
+        if (dto.getPesoSecoKg() > lote.getPesoBabaKg()) {
+            throw new BusinessException("El peso seco (" + dto.getPesoSecoKg()
+                    + " kg) no puede exceder el peso inicial en baba (" + lote.getPesoBabaKg() + " kg)");
+        }
+
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin de secado no puede ser anterior a la fecha de inicio");
+        }
+
+        if (dto.getDiasSecado() != null && dto.getDiasSecado() < 0) {
+            throw new BusinessException("Los días de secado no pueden ser negativos");
         }
 
         ControlSecado secado = controlSecadoRepository.findByLoteId(dto.getLoteId())
@@ -58,7 +82,7 @@ public class SecadoService {
         secado.setPesoSecoKg(dto.getPesoSecoKg());
         secado.setDiasSecado(dto.getDiasSecado());
         secado.setObservaciones(dto.getObservaciones());
-        secado.setHumedadOptimaAlcanzada(dto.getHumedadPorcentaje() <= 7.5);
+        secado.setHumedadOptimaAlcanzada(dto.getHumedadPorcentaje() > 0.0 && dto.getHumedadPorcentaje() <= 7.5);
 
         if (secado.getHumedadOptimaAlcanzada()) {
             lote.setEstado(LoteCacao.EstadoLote.SECADO_COMPLETO);

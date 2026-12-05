@@ -10,12 +10,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/pesajes")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
 @Tag(name = "10. Contabilización de Pesos por Secciones (RF-09 / RF-10)", description = "Contabilización de peso en Sección 1 (Granos de cacao fermentados/secos) y Sección 2 (Polvo y derivados)")
 public class PesajeController {
 
@@ -52,6 +54,12 @@ public class PesajeController {
     @Operation(summary = "Listar pesajes de Sección 2 (Polvo de cacao y derivados)")
     public ResponseEntity<List<PesajeSeccionPolvo>> listarPesajesPolvo() {
         return ResponseEntity.ok(pesajeService.listarPesajesPolvo());
+    }
+
+    @GetMapping("/seccion-2-polvo/lote/{loteId}")
+    @Operation(summary = "Listar pesajes de Sección 2 por lote de origen")
+    public ResponseEntity<List<PesajeSeccionPolvo>> listarPesajesPolvoPorLote(@PathVariable Long loteId) {
+        return ResponseEntity.ok(pesajeService.listarPesajesPolvoPorLote(loteId));
     }
 
     @PostMapping("/seccion-2-polvo")

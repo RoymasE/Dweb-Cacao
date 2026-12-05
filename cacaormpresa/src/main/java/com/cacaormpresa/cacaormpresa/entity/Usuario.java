@@ -1,6 +1,11 @@
 package com.cacaormpresa.cacaormpresa.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,21 +16,32 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "El nombre de usuario es obligatorio")
+    @Size(min = 3, max = 50, message = "El usuario debe tener entre 3 y 50 caracteres")
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false, length = 255)
     private String password;
 
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(max = 100)
     @Column(nullable = false, length = 100)
     private String nombre;
 
+    @NotBlank(message = "El apellido es obligatorio")
+    @Size(max = 100)
     @Column(nullable = false, length = 100)
     private String apellido;
 
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    @Email(message = "Formato de correo electrónico inválido")
+    @Size(max = 100)
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
+    @NotNull(message = "El rol es obligatorio")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Rol rol;

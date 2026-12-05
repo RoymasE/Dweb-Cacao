@@ -12,10 +12,14 @@ import java.util.Optional;
 public interface PedidoVentaRepository extends JpaRepository<PedidoVenta, Long> {
     Optional<PedidoVenta> findByNumeroPedido(String numeroPedido);
     List<PedidoVenta> findByEstadoPedido(PedidoVenta.EstadoPedido estadoPedido);
+    long countByEstadoPedido(PedidoVenta.EstadoPedido estadoPedido);
     List<PedidoVenta> findByClienteId(Long clienteId);
 
     @Query("SELECT COALESCE(SUM(p.cantidadKg), 0.0) FROM PedidoVenta p WHERE p.estadoPedido = 'DESPACHADO'")
     Double sumTotalExportadoKg();
+
+    @Query("SELECT COALESCE(SUM(p.cantidadKg), 0.0) FROM PedidoVenta p WHERE p.estadoPedido IN ('CONFIRMADO', 'DESPACHADO')")
+    Double sumTotalComprometidoYExportadoKg();
 
     @Query("SELECT COALESCE(SUM(p.totalUsd), 0.0) FROM PedidoVenta p WHERE p.estadoPedido IN ('CONFIRMADO', 'DESPACHADO')")
     Double sumTotalVentasUsd();

@@ -1,6 +1,8 @@
 package com.cacaormpresa.cacaormpresa.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "areas_planta")
@@ -10,12 +12,16 @@ public class AreaPlanta {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "El nombre del área es obligatorio")
+    @Size(max = 100, message = "El nombre no debe exceder 100 caracteres")
     @Column(nullable = false, unique = true, length = 100)
     private String nombre; // Ej: Acopio, Fermentación, Secado, Molienda/Procesamiento, Almacén Central
 
+    @Size(max = 255)
     @Column(length = 255)
     private String descripcion;
 
+    @Size(max = 100)
     @Column(length = 100)
     private String responsable;
 

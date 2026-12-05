@@ -5,8 +5,9 @@ import com.cacaormpresa.cacaormpresa.entity.LoteCacao;
 import com.cacaormpresa.cacaormpresa.entity.PedidoVenta;
 import com.cacaormpresa.cacaormpresa.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,6 +32,7 @@ public class DashboardService {
         this.monitoreoRepository = monitoreoRepository;
     }
 
+    @Transactional(readOnly = true)
     public DashboardSummaryDto obtenerResumenEjecutivo() {
         DashboardSummaryDto dto = new DashboardSummaryDto();
 
@@ -42,24 +44,27 @@ public class DashboardService {
         dto.setTotalExportadoKg(pedidoRepository.sumTotalExportadoKg());
         dto.setTotalVentasUsd(pedidoRepository.sumTotalVentasUsd());
 
-        dto.setLotesEnFermentacion((long) loteRepository.findByEstado(LoteCacao.EstadoLote.EN_FERMENTACION).size());
-        dto.setLotesEnSecado((long) loteRepository.findByEstado(LoteCacao.EstadoLote.EN_SECADO).size());
-        dto.setPedidosPendientes((long) pedidoRepository.findByEstadoPedido(PedidoVenta.EstadoPedido.PENDIENTE).size());
-        dto.setAlertasTemperaturaActivas((long) monitoreoRepository.findByAlertaTemperaturaTrue().size());
+        dto.setLotesEnFermentacion(loteRepository.countByEstado(LoteCacao.EstadoLote.EN_FERMENTACION));
+        dto.setLotesEnSecado(loteRepository.countByEstado(LoteCacao.EstadoLote.EN_SECADO));
+        dto.setPedidosPendientes(pedidoRepository.countByEstadoPedido(PedidoVenta.EstadoPedido.PENDIENTE));
+        dto.setAlertasTemperaturaActivas(monitoreoRepository.countAlertasActivas());
 
         // Distribución por variedad de cacao
-        Map<String, Double> variedadMap = new HashMap<>();
+        Map<String, Double> variedadMap = new LinkedHashMap<>();
         List<LoteCacao> lotes = loteRepository.findAll();
         for (LoteCacao l : lotes) {
             variedadMap.merge(l.getVariedad(), l.getPesoBabaKg(), Double::sum);
         }
         dto.setDistribucionPorVariedad(variedadMap);
 
-        // Exportaciones por país de destino
-        Map<String, Double> paisMap = new HashMap<>();
+        // Exportaciones por país de destino (solo pedidos CONFIRMADO o DESPACHADO)
+        Map<String, Double> paisMap = new LinkedHashMap<>();
         List<PedidoVenta> pedidos = pedidoRepository.findAll();
         for (PedidoVenta p : pedidos) {
-            if (p.getCliente() != null && p.getCliente().getPaisDestino() != null) {
+            if ((p.getEstadoPedido() == PedidoVenta.EstadoPedido.CONFIRMADO
+                    || p.getEstadoPedido() == PedidoVenta.EstadoPedido.DESPACHADO)
+                    && p.getCliente() != null
+                    && p.getCliente().getPaisDestino() != null) {
                 paisMap.merge(p.getCliente().getPaisDestino(), p.getCantidadKg(), Double::sum);
             }
         }

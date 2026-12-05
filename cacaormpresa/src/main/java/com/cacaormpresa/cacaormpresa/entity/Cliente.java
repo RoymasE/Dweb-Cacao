@@ -1,6 +1,9 @@
 package com.cacaormpresa.cacaormpresa.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,21 +14,31 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "El nombre de la empresa es obligatorio")
+    @Size(max = 150)
     @Column(nullable = false, length = 150)
     private String nombreEmpresa;
 
+    @NotBlank(message = "El país de destino es obligatorio")
+    @Size(max = 100)
     @Column(nullable = false, length = 100)
     private String paisDestino; // ej. Alemania, Estados Unidos, Suiza, Países Bajos
 
+    @Size(max = 100)
     @Column(length = 100)
     private String personaContacto;
 
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    @Email(message = "El correo electrónico no tiene un formato válido")
+    @Size(max = 100)
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
+    @Size(max = 30)
     @Column(length = 30)
     private String telefono;
 
+    @Size(max = 255)
     @Column(length = 255)
     private String direccionFiscal;
 

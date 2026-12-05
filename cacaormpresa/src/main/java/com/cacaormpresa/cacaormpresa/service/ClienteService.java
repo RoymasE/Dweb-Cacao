@@ -1,6 +1,7 @@
 package com.cacaormpresa.cacaormpresa.service;
 
 import com.cacaormpresa.cacaormpresa.entity.Cliente;
+import com.cacaormpresa.cacaormpresa.exception.BusinessException;
 import com.cacaormpresa.cacaormpresa.exception.ResourceNotFoundException;
 import com.cacaormpresa.cacaormpresa.repository.ClienteRepository;
 import org.springframework.stereotype.Service;
@@ -32,16 +33,30 @@ public class ClienteService {
 
     @Transactional
     public Cliente crear(Cliente cliente) {
+        String email = cliente.getEmail().trim().toLowerCase();
+        if (clienteRepository.findByEmail(email).isPresent()) {
+            throw new BusinessException("Ya existe un cliente registrado con el correo: " + email);
+        }
+        cliente.setId(null);
+        cliente.setEmail(email);
+        cliente.setNombreEmpresa(cliente.getNombreEmpresa().trim());
+        cliente.setPaisDestino(cliente.getPaisDestino().trim());
         return clienteRepository.save(cliente);
     }
 
     @Transactional
     public Cliente actualizar(Long id, Cliente data) {
         Cliente cl = obtenerPorId(id);
-        cl.setNombreEmpresa(data.getNombreEmpresa());
-        cl.setPaisDestino(data.getPaisDestino());
+        String email = data.getEmail().trim().toLowerCase();
+        clienteRepository.findByEmail(email).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new BusinessException("Ya existe otro cliente registrado con el correo: " + email);
+            }
+        });
+        cl.setNombreEmpresa(data.getNombreEmpresa().trim());
+        cl.setPaisDestino(data.getPaisDestino().trim());
         cl.setPersonaContacto(data.getPersonaContacto());
-        cl.setEmail(data.getEmail());
+        cl.setEmail(email);
         cl.setTelefono(data.getTelefono());
         cl.setDireccionFiscal(data.getDireccionFiscal());
         if (data.getActivo() != null) {

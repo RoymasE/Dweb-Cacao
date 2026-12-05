@@ -2,6 +2,7 @@ package com.cacaormpresa.cacaormpresa.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.time.LocalDate;
 
@@ -22,9 +23,11 @@ public class PesajePolvoRequestDto {
     private Double pesoPolvoCacaoKg;
 
     @NotNull(message = "El peso de manteca de cacao es obligatorio")
+    @PositiveOrZero(message = "El peso de manteca no puede ser negativo")
     private Double pesoMantecaCacaoKg;
 
     @NotNull(message = "El peso de cascarilla (merma) es obligatorio")
+    @PositiveOrZero(message = "El peso de cascarilla no puede ser negativo")
     private Double pesoCascarillaMermaKg;
 
     private String observaciones;

@@ -4,8 +4,10 @@ import com.cacaormpresa.cacaormpresa.entity.Proveedor;
 import com.cacaormpresa.cacaormpresa.service.ProveedorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +24,7 @@ public class ProveedorController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'ACOPIADOR', 'JEFE_PLANTA')")
     @Operation(summary = "Listar proveedores de acopio")
     public ResponseEntity<List<Proveedor>> listar(@RequestParam(required = false, defaultValue = "false") boolean soloActivos) {
         if (soloActivos) {
@@ -31,24 +34,28 @@ public class ProveedorController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'ACOPIADOR', 'JEFE_PLANTA')")
     @Operation(summary = "Obtener proveedor por ID")
     public ResponseEntity<Proveedor> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(proveedorService.obtenerPorId(id));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'ACOPIADOR')")
     @Operation(summary = "Registrar nuevo proveedor / agricultor")
-    public ResponseEntity<Proveedor> crear(@RequestBody Proveedor proveedor) {
+    public ResponseEntity<Proveedor> crear(@Valid @RequestBody Proveedor proveedor) {
         return new ResponseEntity<>(proveedorService.crear(proveedor), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'ACOPIADOR')")
     @Operation(summary = "Actualizar datos de proveedor")
-    public ResponseEntity<Proveedor> actualizar(@PathVariable Long id, @RequestBody Proveedor proveedor) {
+    public ResponseEntity<Proveedor> actualizar(@PathVariable Long id, @Valid @RequestBody Proveedor proveedor) {
         return ResponseEntity.ok(proveedorService.actualizar(id, proveedor));
     }
 
     @PatchMapping("/{id}/estado")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'ACOPIADOR')")
     @Operation(summary = "Activar o desactivar proveedor")
     public ResponseEntity<Void> cambiarEstado(@PathVariable Long id, @RequestParam boolean activo) {
         proveedorService.cambiarEstado(id, activo);

@@ -40,23 +40,34 @@ public class PackingListService {
 
     @Transactional
     public PackingList generarPackingList(PackingListRequestDto dto) {
-        if (packingListRepository.findByCodigoPackingList(dto.getCodigoPackingList()).isPresent()) {
-            throw new BusinessException("Ya existe un Packing List con código: " + dto.getCodigoPackingList());
+        String codigo = dto.getCodigoPackingList().trim();
+        if (packingListRepository.findByCodigoPackingList(codigo).isPresent()) {
+            throw new BusinessException("Ya existe un Packing List con código: " + codigo);
         }
 
         PedidoVenta pedido = pedidoRepository.findById(dto.getPedidoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado con ID: " + dto.getPedidoId()));
 
-        if (pedido.getEstadoPedido() == PedidoVenta.EstadoPedido.CANCELADO) {
-            throw new BusinessException("No se puede generar un Packing List para un pedido cancelado");
+        if (pedido.getEstadoPedido() != PedidoVenta.EstadoPedido.CONFIRMADO) {
+            throw new BusinessException("Solo se puede generar Packing List para pedidos en estado CONFIRMADO (estado actual: "
+                    + pedido.getEstadoPedido() + "). Confirme el pedido primero para reservar stock.");
+        }
+
+        if (packingListRepository.findByPedidoId(dto.getPedidoId()).isPresent()) {
+            throw new BusinessException("El pedido '" + pedido.getNumeroPedido() + "' ya tiene un Packing List emitido");
+        }
+
+        if (dto.getPesoBrutoKg() < dto.getPesoNetoKg()) {
+            throw new BusinessException("El peso bruto (" + dto.getPesoBrutoKg()
+                    + " kg) no puede ser menor al peso neto (" + dto.getPesoNetoKg() + " kg)");
         }
 
         PackingList packing = new PackingList(
-                dto.getCodigoPackingList(),
+                codigo,
                 pedido,
                 dto.getFechaDespacho(),
-                dto.getPuertoOrigen(),
-                dto.getPuertoDestino(),
+                dto.getPuertoOrigen().trim(),
+                dto.getPuertoDestino().trim(),
                 dto.getNavieraBuque(),
                 dto.getNumeroContenedor(),
                 dto.getPrecintoAduanero(),

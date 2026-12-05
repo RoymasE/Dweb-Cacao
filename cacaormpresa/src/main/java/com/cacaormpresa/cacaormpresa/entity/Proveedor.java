@@ -1,6 +1,9 @@
 package com.cacaormpresa.cacaormpresa.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,24 +14,34 @@ public class Proveedor {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "El nombre completo del agricultor es obligatorio")
+    @Size(max = 150)
     @Column(nullable = false, length = 150)
     private String nombreCompleto;
 
+    @NotBlank(message = "El DNI o RUC es obligatorio")
+    @Size(min = 8, max = 20, message = "El DNI/RUC debe tener entre 8 y 20 caracteres")
     @Column(nullable = false, unique = true, length = 20)
     private String dniRuc;
 
+    @NotBlank(message = "La comunidad o sector es obligatoria")
+    @Size(max = 100)
     @Column(nullable = false, length = 100)
     private String comunidadSector; // ej. Huicungo, Tocache, Juanjuí (Región San Martín)
 
+    @Size(max = 150)
     @Column(length = 150)
     private String parcelaOrigen;
 
+    @Size(max = 50)
     @Column(length = 50)
     private String codigoContratoComunal;
 
+    @Size(max = 30)
     @Column(length = 30)
     private String telefono;
 
+    @PositiveOrZero(message = "Las hectáreas deben ser un valor mayor o igual a cero")
     private Double hectareas;
 
     @Column(nullable = false)

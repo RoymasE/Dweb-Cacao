@@ -49,28 +49,46 @@ public class CosechaService {
 
     @Transactional
     public LoteCacao registrarCosechaBaba(LoteRequestDto dto) {
-        if (loteRepository.findByCodigoLote(dto.getCodigoLote()).isPresent()) {
-            throw new BusinessException("Ya existe un lote registrado con el código: " + dto.getCodigoLote());
+        String codigo = dto.getCodigoLote().trim();
+        if (loteRepository.findByCodigoLote(codigo).isPresent()) {
+            throw new BusinessException("Ya existe un lote registrado con el código: " + codigo);
+        }
+
+        if (dto.getFechaRecepcion().isBefore(dto.getFechaCosecha())) {
+            throw new BusinessException("La fecha de recepción no puede ser anterior a la fecha de cosecha");
         }
 
         Proveedor proveedor = proveedorRepository.findById(dto.getProveedorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado con ID: " + dto.getProveedorId()));
 
+        if (!Boolean.TRUE.equals(proveedor.getActivo())) {
+            throw new BusinessException("El proveedor '" + proveedor.getNombreCompleto() + "' se encuentra inactivo");
+        }
+
         CajonFermentacion cajon = null;
         if (dto.getCajonId() != null) {
             cajon = cajonRepository.findById(dto.getCajonId())
                     .orElseThrow(() -> new ResourceNotFoundException("Cajón no encontrado con ID: " + dto.getCajonId()));
+            if (cajon.getEstado() != CajonFermentacion.EstadoCajon.DISPONIBLE) {
+                throw new BusinessException("El cajón '" + cajon.getCodigoCajon()
+                        + "' no está disponible (estado actual: " + cajon.getEstado() + ")");
+            }
+            if (dto.getPesoBabaKg() > cajon.getCapacidadKg()) {
+                throw new BusinessException("El peso en baba (" + dto.getPesoBabaKg()
+                        + " kg) excede la capacidad del cajón '" + cajon.getCodigoCajon()
+                        + "' (" + cajon.getCapacidadKg() + " kg)");
+            }
             cajon.setEstado(CajonFermentacion.EstadoCajon.EN_FERMENTACION);
             cajonRepository.save(cajon);
         }
 
         LoteCacao lote = new LoteCacao(
-                dto.getCodigoLote(),
+                codigo,
                 dto.getFechaCosecha(),
                 dto.getFechaRecepcion(),
                 proveedor,
                 cajon,
-                dto.getVariedad(),
+                dto.getVariedad().trim(),
                 dto.getPesoBabaKg()
         );
         lote.setObservaciones(dto.getObservaciones());

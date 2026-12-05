@@ -2,6 +2,8 @@ package com.cacaormpresa.cacaormpresa.service;
 
 import com.cacaormpresa.cacaormpresa.entity.*;
 import com.cacaormpresa.cacaormpresa.repository.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -11,6 +13,8 @@ import java.time.LocalDate;
 
 @Component
 public class DataInitializerService implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataInitializerService.class);
 
     private final UsuarioRepository usuarioRepository;
     private final AreaPlantaRepository areaPlantaRepository;
@@ -61,7 +65,7 @@ public class DataInitializerService implements CommandLineRunner {
             return; // Ya existen datos
         }
 
-        System.out.println(">>> Inicializando datos base de Cacao Premium del Perú S.A.C. <<<");
+        log.info("Inicializando datos base de Cacao Premium del Perú S.A.C.");
 
         // 1. Usuarios con roles
         usuarioRepository.save(new Usuario("admin", passwordEncoder.encode("admin123"), "Marco Antonio", "Zúñiga", "admin@cacaopremium.pe", Rol.ADMIN));
@@ -89,10 +93,10 @@ public class DataInitializerService implements CommandLineRunner {
         Cliente cl2 = clienteRepository.save(new Cliente("Pacific Cacao Traders LLC", "Estados Unidos", "Sarah Miller", "orders@pacificcacao.com", "+1 415 555 0199", "789 Market St, San Francisco, CA"));
         Cliente cl3 = clienteRepository.save(new Cliente("Swiss Artisan Chocolatiers AG", "Suiza", "Laurent Blanc", "achats@swissartisanchoc.ch", "+41 22 888 4400", "Rue du Rhône 12, Ginebra"));
 
-        // 5. Cajones de fermentación de madera
-        CajonFermentacion cajon1 = cajonRepository.save(new CajonFermentacion("CAJ-01", 1000.0, "Laurel"));
-        CajonFermentacion cajon2 = cajonRepository.save(new CajonFermentacion("CAJ-02", 1000.0, "Tornillo"));
-        CajonFermentacion cajon3 = cajonRepository.save(new CajonFermentacion("CAJ-03", 800.0, "Cedro"));
+        // 5. Cajones de fermentación de madera (capacidades coherentes con los lotes)
+        CajonFermentacion cajon1 = cajonRepository.save(new CajonFermentacion("CAJ-01", 3000.0, "Laurel"));
+        CajonFermentacion cajon2 = cajonRepository.save(new CajonFermentacion("CAJ-02", 2500.0, "Tornillo"));
+        CajonFermentacion cajon3 = cajonRepository.save(new CajonFermentacion("CAJ-03", 2000.0, "Cedro"));
 
         // 6. Lote 1: Cosechado, Fermentado, Secado y Pesado en Sección 1
         LoteCacao lote1 = new LoteCacao("LOTE-2026-001", LocalDate.now().minusDays(15), LocalDate.now().minusDays(15), prov1, cajon1, "Cacao Criollo Fino de Aroma", 2500.0);
@@ -111,8 +115,10 @@ public class DataInitializerService implements CommandLineRunner {
         // Control de secado lote 1 (humedad al 7%)
         controlSecadoRepository.save(new ControlSecado(lote1, LocalDate.now().minusDays(9), LocalDate.now().minusDays(4), 7.0, 1000.0, 5, "Secado solar óptimo completado"));
 
-        // Pesaje Sección 1 (Granos)
-        pesajeGranosRepository.save(new PesajeSeccionGranos(lote1, LocalDate.now().minusDays(4), 1000.0, "Grado 1 (Exportación)", "Granos homogéneos listos para exportación"));
+        // Pesaje Sección 1 (Granos) - 300 kg ya despachados en pedido1 -> 700 kg disponibles
+        PesajeSeccionGranos pesaje1 = new PesajeSeccionGranos(lote1, LocalDate.now().minusDays(4), 1000.0, "Grado 1 (Exportación)", "Granos homogéneos listos para exportación");
+        pesaje1.setStockDisponibleKg(700.0);
+        pesajeGranosRepository.save(pesaje1);
 
         // 7. Lote 2: Procesado a Sección 2 (Polvo de cacao)
         LoteCacao lote2 = new LoteCacao("LOTE-2026-002", LocalDate.now().minusDays(12), LocalDate.now().minusDays(12), prov2, cajon2, "Trinitario", 2000.0);
@@ -125,9 +131,12 @@ public class DataInitializerService implements CommandLineRunner {
         monitoreoRepository.save(new MonitoreoFermentacion(lote2, 4, LocalDate.now().minusDays(9), 48.5, true, "Pico de temperatura"));
 
         controlSecadoRepository.save(new ControlSecado(lote2, LocalDate.now().minusDays(8), LocalDate.now().minusDays(3), 7.2, 800.0, 5, "Secado finalizado"));
-        pesajeGranosRepository.save(new PesajeSeccionGranos(lote2, LocalDate.now().minusDays(3), 800.0, "Grado 1", "Materia prima para molienda"));
+        // 300 kg derivados a molienda (Sección 2) -> 500 kg disponibles en granos
+        PesajeSeccionGranos pesaje2 = new PesajeSeccionGranos(lote2, LocalDate.now().minusDays(3), 800.0, "Grado 1", "Materia prima para molienda");
+        pesaje2.setStockDisponibleKg(500.0);
+        pesajeGranosRepository.save(pesaje2);
 
-        // Procesamiento en Sección 2: 300 kg derivados a polvo
+        // Procesamiento en Sección 2: 300 kg derivados a polvo (160 polvo + 105 manteca + 35 cascarilla = 300 kg)
         pesajePolvoRepository.save(new PesajeSeccionPolvo(lote2, LocalDate.now().minusDays(2), 300.0, 160.0, 105.0, 35.0, "Molienda y prensado de polvo fino de cacao"));
 
         // 8. Lote 3: Actualmente en Fermentación
@@ -149,6 +158,6 @@ public class DataInitializerService implements CommandLineRunner {
                 "Puerto del Callao, Perú", "Puerto de Hamburgo, Alemania", "Hapag-Lloyd Express",
                 "HL-CONT-984512", "PERU-ADUANA-7841", 5, 300.0, 310.0, "5 sacos de yute de 60 kg debidamente paletizados"));
 
-        System.out.println(">>> Datos base cargados exitosamente. Listo para pruebas en Postman! <<<");
+        log.info("Datos base cargados exitosamente.");
     }
 }

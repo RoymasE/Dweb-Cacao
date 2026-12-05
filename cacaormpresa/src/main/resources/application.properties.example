@@ -1,0 +1,27 @@
+# Archivo de configuracion de ejemplo - NO contiene credenciales reales.
+# Copiar como application-local.properties o definir variables de entorno del sistema.
+
+server.port=8080
+
+# Conexion MySQL (reemplazar con sus credenciales locales o exportar DB_URL, DB_USERNAME, DB_PASSWORD)
+spring.datasource.url=jdbc:mysql://localhost:3306/cacao_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
+spring.datasource.username=tu_usuario_mysql
+spring.datasource.password=tu_contrasena_mysql
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# Hibernate / JPA
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+# JWT (definir clave secreta segura de al menos 64 caracteres via variable JWT_SECRET)
+jwt.secret=REEMPLAZAR_CON_CLAVE_SECRETA_SEGURA_DE_AL_MENOS_64_CARACTERES_PARA_HS512
+jwt.expiration-ms=86400000
+
+# CORS (origenes autorizados del frontend)
+cors.allowed-origins=http://localhost:4200,http://127.0.0.1:4200
+
+# Swagger UI / OpenAPI 3
+springdoc.api-docs.path=/v3/api-docs
+springdoc.swagger-ui.path=/swagger-ui.html

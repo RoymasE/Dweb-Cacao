@@ -33,8 +33,32 @@ public class CajonService {
 
     @Transactional
     public CajonFermentacion crear(CajonFermentacion cajon) {
-        if (cajonRepository.findByCodigoCajon(cajon.getCodigoCajon()).isPresent()) {
-            throw new BusinessException("Ya existe un cajón con el código: " + cajon.getCodigoCajon());
+        String codigo = cajon.getCodigoCajon().trim();
+        if (cajonRepository.findByCodigoCajon(codigo).isPresent()) {
+            throw new BusinessException("Ya existe un cajón con el código: " + codigo);
+        }
+        cajon.setId(null);
+        cajon.setCodigoCajon(codigo);
+        if (cajon.getEstado() == null) {
+            cajon.setEstado(CajonFermentacion.EstadoCajon.DISPONIBLE);
+        }
+        return cajonRepository.save(cajon);
+    }
+
+    @Transactional
+    public CajonFermentacion actualizar(Long id, CajonFermentacion data) {
+        CajonFermentacion cajon = obtenerPorId(id);
+        String codigo = data.getCodigoCajon().trim();
+        cajonRepository.findByCodigoCajon(codigo).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new BusinessException("Ya existe otro cajón con el código: " + codigo);
+            }
+        });
+        cajon.setCodigoCajon(codigo);
+        cajon.setCapacidadKg(data.getCapacidadKg());
+        cajon.setTipoMadera(data.getTipoMadera());
+        if (data.getEstado() != null) {
+            cajon.setEstado(data.getEstado());
         }
         return cajonRepository.save(cajon);
     }

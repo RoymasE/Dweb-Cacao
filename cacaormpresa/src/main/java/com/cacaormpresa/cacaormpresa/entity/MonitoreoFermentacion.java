@@ -45,16 +45,20 @@ public class MonitoreoFermentacion {
         this.diaNumero = diaNumero;
         this.fechaRegistro = fechaRegistro;
         this.temperaturaCelsius = temperaturaCelsius;
-        this.volteoRealizado = volteoRealizado;
+        this.volteoRealizado = Boolean.TRUE.equals(volteoRealizado);
         this.observaciones = observaciones;
         // Alerta semafórica de temperatura (norma técnica 45 - 50 °C)
-        this.alertaTemperatura = (temperaturaCelsius < 45.0 || temperaturaCelsius > 50.0);
+        this.alertaTemperatura = (temperaturaCelsius != null && (temperaturaCelsius < 45.0 || temperaturaCelsius > 50.0));
     }
 
     @PrePersist
-    public void prePersist() {
+    @PreUpdate
+    public void prePersistOrUpdate() {
         if (this.fechaHoraCreacion == null) {
             this.fechaHoraCreacion = LocalDateTime.now();
+        }
+        if (this.volteoRealizado == null) {
+            this.volteoRealizado = false;
         }
         if (this.temperaturaCelsius != null) {
             this.alertaTemperatura = (this.temperaturaCelsius < 45.0 || this.temperaturaCelsius > 50.0);

@@ -8,12 +8,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/secado")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA', 'SUPERVISOR_CALIDAD')")
 @Tag(name = "9. Control de Secado y Medición de Humedad (RF-08)", description = "Monitoreo del tendido en secadores solares hasta alcanzar ~7% de humedad")
 public class SecadoController {
 

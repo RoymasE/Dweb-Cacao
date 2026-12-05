@@ -2,6 +2,7 @@ package com.cacaormpresa.cacaormpresa.service;
 
 import com.cacaormpresa.cacaormpresa.entity.Rol;
 import com.cacaormpresa.cacaormpresa.entity.Usuario;
+import com.cacaormpresa.cacaormpresa.exception.BusinessException;
 import com.cacaormpresa.cacaormpresa.exception.ResourceNotFoundException;
 import com.cacaormpresa.cacaormpresa.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,11 +43,23 @@ public class UsuarioService {
     @Transactional
     public Usuario actualizar(Long id, Usuario usuarioActualizado) {
         Usuario usuario = obtenerPorId(id);
-        usuario.setNombre(usuarioActualizado.getNombre());
-        usuario.setApellido(usuarioActualizado.getApellido());
-        usuario.setEmail(usuarioActualizado.getEmail());
+
+        String nuevoEmail = usuarioActualizado.getEmail().trim().toLowerCase();
+        usuarioRepository.findByEmail(nuevoEmail).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new BusinessException("El correo '" + nuevoEmail + "' ya está asignado a otro usuario");
+            }
+        });
+
+        usuario.setNombre(usuarioActualizado.getNombre().trim());
+        usuario.setApellido(usuarioActualizado.getApellido().trim());
+        usuario.setEmail(nuevoEmail);
         usuario.setRol(usuarioActualizado.getRol());
+
         if (usuarioActualizado.getPassword() != null && !usuarioActualizado.getPassword().isBlank()) {
+            if (usuarioActualizado.getPassword().length() < 6) {
+                throw new BusinessException("La contraseña debe tener al menos 6 caracteres");
+            }
             usuario.setPassword(passwordEncoder.encode(usuarioActualizado.getPassword()));
         }
         if (usuarioActualizado.getActivo() != null) {

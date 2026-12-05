@@ -1,6 +1,7 @@
 package com.cacaormpresa.cacaormpresa.service;
 
 import com.cacaormpresa.cacaormpresa.entity.Proveedor;
+import com.cacaormpresa.cacaormpresa.exception.BusinessException;
 import com.cacaormpresa.cacaormpresa.exception.ResourceNotFoundException;
 import com.cacaormpresa.cacaormpresa.repository.ProveedorRepository;
 import org.springframework.stereotype.Service;
@@ -32,15 +33,29 @@ public class ProveedorService {
 
     @Transactional
     public Proveedor crear(Proveedor proveedor) {
+        String dniRuc = proveedor.getDniRuc().trim();
+        if (proveedorRepository.findByDniRuc(dniRuc).isPresent()) {
+            throw new BusinessException("Ya existe un proveedor registrado con el DNI/RUC: " + dniRuc);
+        }
+        proveedor.setId(null);
+        proveedor.setDniRuc(dniRuc);
+        proveedor.setNombreCompleto(proveedor.getNombreCompleto().trim());
+        proveedor.setComunidadSector(proveedor.getComunidadSector().trim());
         return proveedorRepository.save(proveedor);
     }
 
     @Transactional
     public Proveedor actualizar(Long id, Proveedor data) {
         Proveedor prov = obtenerPorId(id);
-        prov.setNombreCompleto(data.getNombreCompleto());
-        prov.setDniRuc(data.getDniRuc());
-        prov.setComunidadSector(data.getComunidadSector());
+        String dniRuc = data.getDniRuc().trim();
+        proveedorRepository.findByDniRuc(dniRuc).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new BusinessException("Ya existe otro proveedor registrado con el DNI/RUC: " + dniRuc);
+            }
+        });
+        prov.setNombreCompleto(data.getNombreCompleto().trim());
+        prov.setDniRuc(dniRuc);
+        prov.setComunidadSector(data.getComunidadSector().trim());
         prov.setParcelaOrigen(data.getParcelaOrigen());
         prov.setCodigoContratoComunal(data.getCodigoContratoComunal());
         prov.setTelefono(data.getTelefono());

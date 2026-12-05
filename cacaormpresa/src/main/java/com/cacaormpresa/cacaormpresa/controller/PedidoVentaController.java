@@ -8,12 +8,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/pedidos")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
 @Tag(name = "11. Gestión de Pedidos y Ventas Internacionales (RF-12)", description = "Recepción de solicitudes de clientes extranjeros, reserva por sección y confirmación comercial con restricción de stock")
 public class PedidoVentaController {
 
@@ -49,6 +51,13 @@ public class PedidoVentaController {
     @Operation(summary = "Confirmar venta y reservar stock", description = "Aplica bloqueo transaccional ACID descontando el inventario disponible de la sección seleccionada")
     public ResponseEntity<PedidoVenta> confirmarPedido(@PathVariable Long id) {
         PedidoVenta pedido = pedidoService.confirmarPedido(id);
+        return ResponseEntity.ok(pedido);
+    }
+
+    @PatchMapping("/{id}/cancelar")
+    @Operation(summary = "Cancelar pedido de venta", description = "Cancela un pedido pendiente o confirmado (restaurando stock si ya fue confirmado). No permite cancelar pedidos despachados")
+    public ResponseEntity<PedidoVenta> cancelarPedido(@PathVariable Long id) {
+        PedidoVenta pedido = pedidoService.cancelarPedido(id);
         return ResponseEntity.ok(pedido);
     }
 }
