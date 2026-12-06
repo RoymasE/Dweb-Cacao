@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,18 +29,21 @@ public class PesajeController {
     // ====== SECCIÓN 1: GRANOS ======
 
     @GetMapping("/seccion-1-granos")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
     @Operation(summary = "Listar pesajes de Sección 1 (Granos secos)")
     public ResponseEntity<List<PesajeSeccionGranos>> listarPesajesGranos() {
         return ResponseEntity.ok(pesajeService.listarPesajesGranos());
     }
 
     @GetMapping("/seccion-1-granos/lote/{loteId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
     @Operation(summary = "Obtener pesaje de granos por lote")
     public ResponseEntity<PesajeSeccionGranos> obtenerPesajeGranosPorLote(@PathVariable Long loteId) {
         return ResponseEntity.ok(pesajeService.obtenerPesajeGranosPorLote(loteId));
     }
 
     @PostMapping("/seccion-1-granos")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
     @Operation(summary = "Registrar pesaje en Sección 1 (Granos secos)", description = "Calcula toneladas y sacos de 60 kg oficiales de exportación, y actualiza el stock disponible con ACID")
     public ResponseEntity<PesajeSeccionGranos> registrarPesajeGranos(@Valid @RequestBody PesajeGranosRequestDto dto) {
         PesajeSeccionGranos pesaje = pesajeService.registrarPesajeGranos(dto);
@@ -49,12 +53,14 @@ public class PesajeController {
     // ====== SECCIÓN 2: POLVO Y DERIVADOS ======
 
     @GetMapping("/seccion-2-polvo")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
     @Operation(summary = "Listar pesajes de Sección 2 (Polvo de cacao y derivados)")
     public ResponseEntity<List<PesajeSeccionPolvo>> listarPesajesPolvo() {
         return ResponseEntity.ok(pesajeService.listarPesajesPolvo());
     }
 
     @PostMapping("/seccion-2-polvo")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'JEFE_PLANTA')")
     @Operation(summary = "Registrar pesaje en Sección 2 (Polvo y derivados)", description = "Registra rendimiento de tostado, molienda y prensado (polvo, manteca y cascarilla merma)")
     public ResponseEntity<PesajeSeccionPolvo> registrarPesajePolvo(@Valid @RequestBody PesajePolvoRequestDto dto) {
         PesajeSeccionPolvo pesaje = pesajeService.registrarPesajePolvo(dto);

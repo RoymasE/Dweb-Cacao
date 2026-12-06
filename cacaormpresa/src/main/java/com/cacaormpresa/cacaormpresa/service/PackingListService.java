@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class PackingListService {
@@ -40,10 +42,6 @@ public class PackingListService {
 
     @Transactional
     public PackingList generarPackingList(PackingListRequestDto dto) {
-        if (packingListRepository.findByCodigoPackingList(dto.getCodigoPackingList()).isPresent()) {
-            throw new BusinessException("Ya existe un Packing List con código: " + dto.getCodigoPackingList());
-        }
-
         PedidoVenta pedido = pedidoRepository.findById(dto.getPedidoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado con ID: " + dto.getPedidoId()));
 
@@ -52,7 +50,7 @@ public class PackingListService {
         }
 
         PackingList packing = new PackingList(
-                dto.getCodigoPackingList(),
+                generarCodigoPackingList(),
                 pedido,
                 dto.getFechaDespacho(),
                 dto.getPuertoOrigen(),
@@ -70,5 +68,13 @@ public class PackingListService {
         pedidoRepository.save(pedido);
 
         return packingListRepository.save(packing);
+    }
+
+    private String generarCodigoPackingList() {
+        String codigo;
+        do {
+            codigo = "PKL-" + java.time.Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (packingListRepository.findByCodigoPackingList(codigo).isPresent());
+        return codigo;
     }
 }

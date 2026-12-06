@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class PedidoVentaService {
@@ -49,10 +51,6 @@ public class PedidoVentaService {
 
     @Transactional
     public PedidoVenta crearPedido(PedidoRequestDto dto) {
-        if (pedidoRepository.findByNumeroPedido(dto.getNumeroPedido()).isPresent()) {
-            throw new BusinessException("Ya existe un pedido registrado con el número: " + dto.getNumeroPedido());
-        }
-
         Cliente cliente = clienteRepository.findById(dto.getClienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado con ID: " + dto.getClienteId()));
 
@@ -72,7 +70,7 @@ public class PedidoVentaService {
         }
 
         PedidoVenta pedido = new PedidoVenta(
-                dto.getNumeroPedido(),
+                generarNumeroPedido(),
                 cliente,
                 dto.getFechaPedido(),
                 dto.getSeccionProducto(),
@@ -83,6 +81,14 @@ public class PedidoVentaService {
         );
 
         return pedidoRepository.save(pedido);
+    }
+
+    private String generarNumeroPedido() {
+        String numero;
+        do {
+            numero = "PED-" + java.time.Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (pedidoRepository.findByNumeroPedido(numero).isPresent());
+        return numero;
     }
 
     @Transactional

@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class CosechaService {
@@ -49,10 +51,6 @@ public class CosechaService {
 
     @Transactional
     public LoteCacao registrarCosechaBaba(LoteRequestDto dto) {
-        if (loteRepository.findByCodigoLote(dto.getCodigoLote()).isPresent()) {
-            throw new BusinessException("Ya existe un lote registrado con el código: " + dto.getCodigoLote());
-        }
-
         Proveedor proveedor = proveedorRepository.findById(dto.getProveedorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado con ID: " + dto.getProveedorId()));
 
@@ -65,7 +63,7 @@ public class CosechaService {
         }
 
         LoteCacao lote = new LoteCacao(
-                dto.getCodigoLote(),
+                generarCodigoLote(),
                 dto.getFechaCosecha(),
                 dto.getFechaRecepcion(),
                 proveedor,
@@ -79,5 +77,13 @@ public class CosechaService {
         }
 
         return loteRepository.save(lote);
+    }
+
+    private String generarCodigoLote() {
+        String codigo;
+        do {
+            codigo = "LOTE-" + java.time.Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (loteRepository.findByCodigoLote(codigo).isPresent());
+        return codigo;
     }
 }

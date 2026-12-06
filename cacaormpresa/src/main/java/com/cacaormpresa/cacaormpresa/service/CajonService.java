@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class CajonService {
@@ -33,10 +35,16 @@ public class CajonService {
 
     @Transactional
     public CajonFermentacion crear(CajonFermentacion cajon) {
-        if (cajonRepository.findByCodigoCajon(cajon.getCodigoCajon()).isPresent()) {
-            throw new BusinessException("Ya existe un cajón con el código: " + cajon.getCodigoCajon());
-        }
+        cajon.setCodigoCajon(generarCodigoCajon());
         return cajonRepository.save(cajon);
+    }
+
+    private String generarCodigoCajon() {
+        String codigo;
+        do {
+            codigo = "CAJ-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (cajonRepository.findByCodigoCajon(codigo).isPresent());
+        return codigo;
     }
 
     @Transactional
