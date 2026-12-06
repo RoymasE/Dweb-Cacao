@@ -1,0 +1,18 @@
+<main class="page dashboard-page">
+  <div class="dashboard-heading">
+    <div><p class="eyebrow">{{ roleLabel(api.rol()) }} · PANEL DE CONTROL</p><h1>Hola, {{ api.nombre() || 'equipo Cacao Premium' }}</h1><p class="muted">Aquí tienes el resumen y los accesos que corresponden a tu perfil.</p></div>
+    <span class="role-chip">{{ roleLabel(api.rol()) }}</span>
+  </div>
+
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="muted" *ngIf="cargando">Cargando indicadores…</p>
+
+  <section class="kpi-grid" *ngIf="resumen">
+    <article class="kpi-card" *ngFor="let item of indicadores"><span>{{ item.label }}</span><strong>{{ resumen[item.key] | number:'1.0-2' }}</strong><small>{{ item.unit }}</small></article>
+  </section>
+
+  <section class="panel quick-panel"><div class="section-heading"><div><p class="eyebrow">SEGÚN TU PERFIL</p><h2>Acciones disponibles</h2></div></div>
+    <div class="quick-grid"><ng-container *ngFor="let group of api.gruposMenu()"><a class="quick-link" *ngFor="let item of group.items" [routerLink]="item.path"><small>{{ group.label }}</small><strong>{{ item.label }}</strong><span>→</span></a></ng-container></div>
+    <p class="muted" *ngIf="api.gruposMenu().length === 0">No hay módulos asignados a este perfil.</p>
+  </section>
+</main>
