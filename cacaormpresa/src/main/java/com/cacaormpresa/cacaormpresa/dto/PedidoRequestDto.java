@@ -9,7 +9,6 @@ import java.time.LocalDate;
 
 public class PedidoRequestDto {
 
-    @NotBlank(message = "El número de pedido es obligatorio")
     private String numeroPedido;
 
     @NotNull(message = "El ID del cliente es obligatorio")

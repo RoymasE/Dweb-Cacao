@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,24 +25,28 @@ public class PackingListController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Listar todos los Packing Lists")
     public ResponseEntity<List<PackingList>> listarTodos() {
         return ResponseEntity.ok(packingListService.listarTodos());
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Obtener Packing List por ID")
     public ResponseEntity<PackingList> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(packingListService.obtenerPorId(id));
     }
 
     @GetMapping("/pedido/{pedidoId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Obtener Packing List por ID del pedido de venta")
     public ResponseEntity<PackingList> obtenerPorPedido(@PathVariable Long pedidoId) {
         return ResponseEntity.ok(packingListService.obtenerPorPedido(pedidoId));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Generar Packing List oficial de exportación marítima", description = "Asocia el pedido, naviera, contenedor, número de sacos de yute y cambia estado del pedido a DESPACHADO")
     public ResponseEntity<PackingList> generar(@Valid @RequestBody PackingListRequestDto dto) {
         PackingList packing = packingListService.generarPackingList(dto);

@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 public class LoteRequestDto {
 
-    @NotBlank(message = "El código de lote es obligatorio")
     private String codigoLote;
 
     @NotNull(message = "La fecha de cosecha es obligatoria")

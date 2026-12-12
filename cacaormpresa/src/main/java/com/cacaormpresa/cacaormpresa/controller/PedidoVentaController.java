@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class PedidoVentaController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Listar todos los pedidos de venta")
     public ResponseEntity<List<PedidoVenta>> listarTodos(@RequestParam(required = false) PedidoVenta.EstadoPedido estado) {
         if (estado != null) {
@@ -33,12 +35,14 @@ public class PedidoVentaController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Obtener pedido de venta por ID")
     public ResponseEntity<PedidoVenta> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(pedidoService.obtenerPorId(id));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Registrar nuevo pedido de venta internacional", description = "Valida que exista stock suficiente en la sección seleccionada (Sección 1 Granos o Sección 2 Polvo)")
     public ResponseEntity<PedidoVenta> crearPedido(@Valid @RequestBody PedidoRequestDto dto) {
         PedidoVenta pedido = pedidoService.crearPedido(dto);
@@ -46,9 +50,16 @@ public class PedidoVentaController {
     }
 
     @PostMapping("/{id}/confirmar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
     @Operation(summary = "Confirmar venta y reservar stock", description = "Aplica bloqueo transaccional ACID descontando el inventario disponible de la sección seleccionada")
     public ResponseEntity<PedidoVenta> confirmarPedido(@PathVariable Long id) {
         PedidoVenta pedido = pedidoService.confirmarPedido(id);
         return ResponseEntity.ok(pedido);
+    }
+
+    @PostMapping("/{id}/cancelar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE', 'VENDEDOR')")
+    public ResponseEntity<PedidoVenta> cancelar(@PathVariable Long id) {
+        return ResponseEntity.ok(pedidoService.cancelarPedido(id));
     }
 }

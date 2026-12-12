@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class PedidoVentaService {
@@ -49,30 +51,28 @@ public class PedidoVentaService {
 
     @Transactional
     public PedidoVenta crearPedido(PedidoRequestDto dto) {
-        if (pedidoRepository.findByNumeroPedido(dto.getNumeroPedido()).isPresent()) {
-            throw new BusinessException("Ya existe un pedido registrado con el número: " + dto.getNumeroPedido());
-        }
-
         Cliente cliente = clienteRepository.findById(dto.getClienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado con ID: " + dto.getClienteId()));
 
         // Validar disponibilidad de stock en la sección elegida
         if (dto.getSeccionProducto() == PedidoVenta.SeccionProducto.SECCION_1_GRANOS) {
             Double stockDisponible = pesajeGranosRepository.sumStockDisponibleGranosKg();
-            if (stockDisponible < dto.getCantidadKg()) {
+            double disponibleTrasReservas = stockDisponible - pedidoRepository.sumReservadoPendiente(PedidoVenta.SeccionProducto.SECCION_1_GRANOS);
+            if (disponibleTrasReservas < dto.getCantidadKg()) {
                 throw new BusinessException("Restricción (HU-10): Stock insuficiente en Sección 1 (Granos). " +
-                        "Stock disponible: " + stockDisponible + " kg, solicitado: " + dto.getCantidadKg() + " kg");
+                        "Stock disponible para reservar: " + disponibleTrasReservas + " kg, solicitado: " + dto.getCantidadKg() + " kg");
             }
         } else if (dto.getSeccionProducto() == PedidoVenta.SeccionProducto.SECCION_2_POLVO) {
             Double stockDisponible = pesajePolvoRepository.sumStockDisponiblePolvoKg();
-            if (stockDisponible < dto.getCantidadKg()) {
+            double disponibleTrasReservas = stockDisponible - pedidoRepository.sumReservadoPendiente(PedidoVenta.SeccionProducto.SECCION_2_POLVO);
+            if (disponibleTrasReservas < dto.getCantidadKg()) {
                 throw new BusinessException("Restricción (HU-10): Stock insuficiente en Sección 2 (Polvo). " +
-                        "Stock disponible: " + stockDisponible + " kg, solicitado: " + dto.getCantidadKg() + " kg");
+                        "Stock disponible para reservar: " + disponibleTrasReservas + " kg, solicitado: " + dto.getCantidadKg() + " kg");
             }
         }
 
         PedidoVenta pedido = new PedidoVenta(
-                dto.getNumeroPedido(),
+                generarNumeroPedido(),
                 cliente,
                 dto.getFechaPedido(),
                 dto.getSeccionProducto(),
@@ -83,6 +83,14 @@ public class PedidoVentaService {
         );
 
         return pedidoRepository.save(pedido);
+    }
+
+    private String generarNumeroPedido() {
+        String numero;
+        do {
+            numero = "PED-" + java.time.Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } while (pedidoRepository.findByNumeroPedido(numero).isPresent());
+        return numero;
     }
 
     @Transactional
@@ -139,6 +147,16 @@ public class PedidoVentaService {
         }
 
         pedido.setEstadoPedido(PedidoVenta.EstadoPedido.CONFIRMADO);
+        return pedidoRepository.save(pedido);
+    }
+
+    @Transactional
+    public PedidoVenta cancelarPedido(Long pedidoId) {
+        PedidoVenta pedido = obtenerPorId(pedidoId);
+        if (pedido.getEstadoPedido() != PedidoVenta.EstadoPedido.PENDIENTE) {
+            throw new BusinessException("Solo se pueden cancelar pedidos pendientes");
+        }
+        pedido.setEstadoPedido(PedidoVenta.EstadoPedido.CANCELADO);
         return pedidoRepository.save(pedido);
     }
 }

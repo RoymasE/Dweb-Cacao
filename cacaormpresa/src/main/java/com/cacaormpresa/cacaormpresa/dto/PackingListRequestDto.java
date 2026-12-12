@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 public class PackingListRequestDto {
 
-    @NotBlank(message = "El código de Packing List es obligatorio")
     private String codigoPackingList;
 
     @NotNull(message = "El ID del pedido de venta es obligatorio")

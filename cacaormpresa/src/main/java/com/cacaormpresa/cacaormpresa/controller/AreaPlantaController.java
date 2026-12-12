@@ -23,6 +23,7 @@ public class AreaPlantaController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     @Operation(summary = "Listar áreas de planta")
     public ResponseEntity<List<AreaPlanta>> listarTodas() {
         return ResponseEntity.ok(areaPlantaService.listarTodas());
